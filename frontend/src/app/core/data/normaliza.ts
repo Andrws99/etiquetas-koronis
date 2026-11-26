@@ -12,21 +12,19 @@ export function normalizaArticulo(raw: Record<string, unknown>): Articulo | null
   };
   const a: Record<string, string> = {};
   for(const campo in MAPA_CAMPOS) a[campo] = coge(MAPA_CAMPOS[campo]);
-  if(!a['ref'] || !a['desc'] || !a['code']) return null;         // sin esto no hay etiqueta
+  if(!a['ref'] || !a['desc']) return null;                       // sin referencia ni descripción no hay etiqueta
   if(!['ean13','itf14','code128','code39'].includes(a['sym'])){  // si el ERP no lo dice, se deduce
     const d = a['code'].replace(/\D/g,'');
-    a['sym'] = d.length === a['code'].length
-      ? (d.length === 13 ? 'ean13' : d.length === 14 ? 'itf14' : 'code128')
-      : 'code128';
+    a['sym'] = !a['code'] ? 'code128'
+      : d.length === a['code'].length
+        ? (d.length === 13 ? 'ean13' : d.length === 14 ? 'itf14' : 'code128')
+        : 'code128';
   }
   return {
     ref: a['ref'],
     desc: a['desc'],
     code: a['code'],
     sym: a['sym'] as Simbologia,
-    marca: a['marca'],
-    uds: a['uds'],
-    lote: a['lote'],
     extra: a['extra']
   };
 }

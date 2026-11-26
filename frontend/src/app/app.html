@@ -10,27 +10,31 @@
       </div>
       <div>
         <h1>Generador de Etiquetas</h1>
-        <p>Rellena, elige tamaño, comprueba y saca la etiqueta</p>
+        <p>Rellena, elige plantilla, comprueba y saca la etiqueta</p>
       </div>
     </div>
-    <span class="demo-flag">Prototipo · datos de ejemplo</span>
+    <span class="demo-flag">{{ store.esApi() ? 'Conectado al ERP' : 'Prototipo · datos de ejemplo' }}</span>
   </div>
 
-  <app-stepper/>
+  @if (store.state().fase === 'selector') {
+    <app-seleccion/>
+  } @else {
+    <app-stepper/>
 
-  <div class="cols">
-    <main>
-      @switch (store.state().step) {
-        @case (0) { <app-step-datos/> }
-        @case (1) { <app-step-tamano/> }
-        @case (2) { <app-step-comprobar/> }
-        @case (3) { <app-step-imprimir/> }
-      }
-    </main>
-    <aside class="previewCol">
-      <app-preview/>
-    </aside>
-  </div>
+    <div class="cols">
+      <main>
+        @switch (store.state().step) {
+          @case (0) { <app-step-datos/> }
+          @case (1) { <app-step-tamano/> }
+          @case (2) { <app-step-comprobar/> }
+          @case (3) { <app-step-imprimir/> }
+        }
+      </main>
+      <aside class="previewCol">
+        <app-preview/>
+      </aside>
+    </div>
+  }
 
-  <app-conexion/>
+
 </div>

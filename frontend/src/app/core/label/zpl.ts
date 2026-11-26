@@ -22,7 +22,7 @@ export function zpl(st: Estado): string {
   };
 
   blocks.forEach(b=>{
-    if(b.t === 'logo' && b.img){
+    if(st.visibles.logo && b.t === 'logo' && b.img){
       gfa(b.img.entry, (W-b.img.w)/2, y, b.img.w, b.img.h, '; logo');
       y += b.h;
     }else if(b.t === 'barcode'){

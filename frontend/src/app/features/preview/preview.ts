@@ -9,7 +9,8 @@ import {
   signal
 } from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
-import { ORDEN_INICIAL, EtiquetaStore } from '../../state/etiqueta.store';
+import type { CampoOrden } from '../../core/types';
+import { EtiquetaStore } from '../../state/etiqueta.store';
 import { svgLabel } from '../../core/label/svg';
 import { NOMBRE } from '../../core/label/nombres';
 
@@ -80,7 +81,9 @@ export class Preview implements AfterViewInit {
   }
 
   protected get ordenModificado(): boolean {
-    return this.st().order.join() !== ORDEN_INICIAL.join();
+    const st = this.st();
+    const visibles = (orden: CampoOrden[]) => orden.filter(id => st.visibles[id]).join();
+    return visibles(st.order) !== visibles(st.ordenOriginal);
   }
 
   protected setDither(e: Event): void {

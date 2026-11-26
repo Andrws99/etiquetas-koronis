@@ -1,5 +1,5 @@
 <div class="panel">
-  <div class="panel-head"><h2>Comprobación</h2><p>Se valida que el contenido del paso 1 quepa en el tamaño del paso 2.</p></div>
+  <div class="panel-head"><h2>Comprobación</h2><p>Se valida que el contenido del paso 1 quepa en la plantilla del paso 2.</p></div>
   <div class="panel-body">
     <div class="alerts">
       @if (etiqueta().issues.length === 0) {
@@ -22,8 +22,8 @@
       @if (st().fitScale !== 1) {
         <button class="btn btn-ghost btn-small" (click)="store.resetFit()">Quitar el ajuste (texto al {{ fitPercent }}%)</button>
       }
-      <button class="btn btn-ghost btn-small" (click)="store.girar()">Girar a {{ medidas().h }} × {{ medidas().w }} mm</button>
-      <button class="btn btn-ghost btn-small" (click)="store.irAPaso(1)">Cambiar de tamaño</button>
+      <button class="btn btn-ghost btn-small" (click)="store.girar()">Girar a {{ medidas().h }} × {{ medidas().w }} mm ({{ st().orientacion === 'horizontal' ? 'V' : 'H' }})</button>
+      <button class="btn btn-ghost btn-small" (click)="store.irAPaso(1)">Cambiar de plantilla</button>
     </div>
 
     <div class="grid2" style="margin-top:18px">
@@ -32,7 +32,7 @@
         <input id="f-copies" class="mono" [value]="st().copies" (input)="setCopies($event)" inputmode="numeric">
       </div>
       <div class="field">
-        <label for="f-medida">Medida final</label>
+        <label for="f-medida">Plantilla final</label>
         <input id="f-medida" class="mono" [value]="medidaFinal" readonly tabindex="-1">
       </div>
     </div>

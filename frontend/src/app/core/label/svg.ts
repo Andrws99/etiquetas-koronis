@@ -20,8 +20,10 @@ export function svgLabel(L: Etiqueta, zoom: number, dither: boolean): string {
     return `<image x="${x.toFixed(2)}" y="${yy.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" href="${href}" preserveAspectRatio="xMidYMid meet"/>`;
   };
 
-  const line = (txt: string, f: number, w: number, ls: number, anchor: string, b: Bloque) => {
-    const x = anchor==='middle' ? b.cx : b.lx;
+  const line = (txt: string, f: number, w: number, ls: number, b: Bloque) => {
+    const mid = b.align === 'center';
+    const x = mid ? b.cx : b.lx;
+    const anchor = mid ? 'middle' : 'start';
     out += `<text x="${x.toFixed(2)}" y="${(y+f*0.82).toFixed(2)}" font-family='Archivo Narrow, Arial Narrow, Arial, sans-serif' font-size="${f.toFixed(2)}" font-weight="${w}" letter-spacing="${(ls*f).toFixed(3)}" text-anchor="${anchor}" fill="#000">${esc(txt)}</text>`;
   };
 
@@ -54,11 +56,10 @@ export function svgLabel(L: Etiqueta, zoom: number, dither: boolean): string {
       drawBarcode(y, b.h);
       y += b.h;
     }else{
-      const mid = b.t==='desc' || b.t==='meta' || b.t==='extra' || b.t==='marca';
       if(b.lines){
-        for(const l of b.lines){ line(l,b.f!,b.w!,b.ls!,mid?'middle':'start',b); y += b.f!*(b.t==='desc'?1.22:1.3); }
+        for(const l of b.lines){ line(l,b.f!,b.w!,b.ls!,b); y += b.f!*(b.t==='desc'?1.22:1.3); }
       }else{
-        line(b.txt!,b.f!,b.w!,b.ls!,mid?'middle':'start',b);
+        line(b.txt!,b.f!,b.w!,b.ls!,b);
         y += b.h;
       }
     }

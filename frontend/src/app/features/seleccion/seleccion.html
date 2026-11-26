@@ -1,0 +1,110 @@
+<section class="panel sel">
+  <div class="panel-head">
+    <h2>Elige el artículo</h2>
+    <p>Desde el catálogo de artículos. Al elegirlo pasas al diseñador de la etiqueta.</p>
+  </div>
+  <div class="panel-body">
+
+    @if (false) {
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab"
+                [attr.aria-selected]="pestana() === 'albaran'"
+                (click)="setPestana('albaran')">Albarán de compra</button>
+        <button type="button" class="tab" role="tab"
+                [attr.aria-selected]="pestana() === 'articulos'"
+                (click)="setPestana('articulos')">Catálogo de artículos</button>
+      </div>
+    }
+    @if (pestana() === 'albaran') {
+      @if (store.state().albaranSel; as alb) {
+        <div class="alb-head">
+          <button class="btn btn-ghost btn-small" type="button" (click)="volverLista()">← Albaranes</button>
+          <div class="alb-head-txt">
+            <span class="alb-ref">Albarán {{ alb.albaran }}</span>
+            <span class="alb-meta">Proveedor {{ alb.proveedor }} · {{ fecha(alb.fecha) }}@if (total(alb.total)) { · {{ total(alb.total) }} }</span>
+          </div>
+        </div>
+
+        @if (store.state().lineasCargando) {
+          <p class="empty"><span class="spin"></span> Cargando líneas…</p>
+        } @else if (store.state().errorAlbaran) {
+          <div class="alert bad"><div><h3>No se pudieron cargar las líneas</h3><p>{{ store.state().errorAlbaran }}</p></div></div>
+        } @else if (store.state().lineas.length === 0) {
+          <p class="empty">Este albarán no tiene líneas.</p>
+        } @else {
+          <div class="lins">
+            @for (l of store.state().lineas; track l.linea; let i = $index) {
+              <button class="lin" type="button" (click)="elegirLinea(i)">
+                <span class="lin-ref">{{ l.ref }}</span>
+                <span class="lin-desc">{{ l.desc }}</span>
+                <span class="lin-meta">
+                  @if (l.uds) { <span class="tag">{{ l.uds }} uds/caja</span> }
+                  @if (l.cantidad != null) { <span class="tag">×{{ l.cantidad }}</span> }
+                  @if (l.code) { <span class="tag mono">{{ l.code }}</span> } @else { <span class="tag warn">sin código</span> }
+                </span>
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="field">
+          <label for="s-alb">Buscar albarán <span class="opt">nº, proveedor u observaciones</span></label>
+          <input id="s-alb" class="mono" [value]="store.state().qAlbaran" (input)="onQAlbaran($event)"
+                 placeholder="Déjalo en blanco para los más recientes" autocomplete="off">
+        </div>
+
+        @if (store.state().albaranBuscando) {
+          <p class="empty"><span class="spin"></span> Consultando albaranes…</p>
+        } @else if (store.state().errorAlbaran) {
+          <div class="alert bad"><div><h3>No se pudieron consultar los albaranes</h3><p>{{ store.state().errorAlbaran }}</p></div></div>
+        } @else if (store.state().albaranes.length === 0) {
+          <p class="empty">Ningún albarán coincide con “{{ store.state().qAlbaran.trim() }}”.</p>
+        } @else {
+          <table class="alb-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Albarán</th>
+                <th scope="col">Proveedor</th>
+                <th scope="col" class="col-fecha">Fecha</th>
+                <th scope="col" class="col-total">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of albaranesPagina(); track a.numero) {
+                <tr class="alb" tabindex="0"
+                    (click)="verLineas(a.numero)"
+                    (keydown.enter)="verLineas(a.numero)">
+                  <td class="alb-num">{{ a.albaran }}</td>
+                  <td class="alb-prov">{{ a.proveedor }}</td>
+                  <td class="alb-date col-fecha">{{ fecha(a.fecha) }}</td>
+                  <td class="alb-total col-total">{{ total(a.total) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <div class="pag">
+            <span class="pag-info">{{ rangoTexto() }}</span>
+            <label class="pag-pp">Por página
+              <select class="mono" [value]="porPagina()" (change)="onPorPagina($event)">
+                <option [value]="5">5</option>
+                <option [value]="10">10</option>
+              </select>
+            </label>
+            <div class="pag-btns">
+              <button class="btn btn-ghost btn-small" type="button"
+                      (click)="irPagina(paginaActiva() - 1)"
+                      [disabled]="paginaActiva() <= 1">← Ant.</button>
+              <span class="pag-n">{{ paginaActiva() }} / {{ paginas() }}</span>
+              <button class="btn btn-ghost btn-small" type="button"
+                      (click)="irPagina(paginaActiva() + 1)"
+                      [disabled]="paginaActiva() >= paginas()">Sig. →</button>
+            </div>
+          </div>
+        }
+      }
+    } @else {
+      <app-article-search/>
+    }
+  </div>
+</section>

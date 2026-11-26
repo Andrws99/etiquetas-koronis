@@ -30,10 +30,12 @@
     <button class="btn btn-ghost btn-small" type="button" [hidden]="!ordenModificado" (click)="store.resetOrder()">Orden original</button>
   </div>
 
-  <div class="ditherbar" [hidden]="!st().logo">
-    <input type="checkbox" id="f-dither" [checked]="st().dither" (change)="setDither($event)">
-    <label for="f-dither">Ver como lo imprime la térmica (1 bit)</label>
-  </div>
+  @if (st().visibles.logo) {
+    <div class="ditherbar" [hidden]="!st().logo">
+      <input type="checkbox" id="f-dither" [checked]="st().dither" (change)="setDither($event)">
+      <label for="f-dither">Ver como lo imprime la térmica (1 bit)</label>
+    </div>
+  }
 </div>
 
 <div class="foot">

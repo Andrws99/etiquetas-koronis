@@ -7,11 +7,5 @@ export const MAPA_CAMPOS: Record<string, string[]> = {
   desc:  ['desc', 'descrip_art', 'descripcion', 'nombre', 'denominacion'],
   code:  ['code', 'ean', 'ean13', 'codigo_barras', 'gtin'],
   sym:   ['sym', 'tipo_codigo', 'simbologia'],
-  marca: ['marca', 'fabricante', 'brand'],
-  // OJO: unidad_art podría ser la unidad de medida (UD, KG, M) y no las unidades
-  // por caja. Confirmar antes de darlo por bueno; si es la unidad de medida, se
-  // quita de aquí y se busca la columna real del PCB.
-  uds:   ['uds', 'unidad_art', 'unidades_caja', 'pcb', 'uds_caja'],
-  lote:  ['lote', 'lote_art', 'numero_lote'],
   extra: ['extra', 'texto_etiqueta', 'observaciones']
 };

@@ -1,25 +1,30 @@
 import { Injectable, computed, signal } from '@angular/core';
-import type { Articulo, CampoOrden, Estado, Logo, Simbologia } from '../core/types';
+import type { Articulo, CampoOrden, Estado, LineaAlbaran, Logo, Plantilla, Simbologia } from '../core/types';
 import { C39_CHARS, SYMS } from '../core/barcode/symbols';
 import { checkOk, gtinCheck, normalize } from '../core/barcode/encode';
+import { ORDEN_PLANTILLA, VISIBLES_PLANTILLA } from '../core/data/plantillas';
 import { autoFit, compose } from '../core/label/compose';
 import { limpiarCacheRaster } from '../core/label/raster';
+import { ORIGEN } from '../core/data/origen';
 
-export const ORDEN_INICIAL: CampoOrden[] = ['logo','marca','ref','desc','meta','extra','barcode'];
+export const ORDEN_INICIAL: CampoOrden[] = ORDEN_PLANTILLA.slice();
 
 const ESTADO_INICIAL: Estado = {
+  fase: ORIGEN().modo === 'api' ? 'selector' : 'diseno',
   step: 0,
-  marca: 'newmop',
+  plantillaId: '30x30',
+  ancho: 30,
+  alto: 30,
+  orientacion: 'horizontal',
+  marca: '',
   ref: '500598',
   desc: 'PLUMERO AVESTRUZ MAXI EXTENSIBLE',
-  uds: '72',
-  lote: '1123B9110526',
+  uds: '',
+  lote: '',
   extra: '',
   code: '8436025811529',
   sym: 'ean13',
   copies: 1,
-  sizeId: '60x80',
-  landscape: false,
   fitScale: 1,
   route: null,
   q: '',
@@ -29,14 +34,26 @@ const ESTADO_INICIAL: Estado = {
   articulo: null,
   locked: true,
   order: ORDEN_INICIAL.slice(),
+  ordenOriginal: ORDEN_INICIAL.slice(),
+  visibles: {...VISIBLES_PLANTILLA},
   logo: null,
-  dither: true
+  dither: true,
+  qAlbaran: '',
+  albaranes: [],
+  albaranSel: null,
+  lineas: [],
+  albaranBuscando: false,
+  lineasCargando: false,
+  errorAlbaran: null
 };
 
 @Injectable({providedIn: 'root'})
 export class EtiquetaStore {
   private readonly _s = signal<Estado>({...ESTADO_INICIAL, order: ESTADO_INICIAL.order.slice()});
   readonly state = this._s.asReadonly();
+
+  /** true si se está trabajando contra el backend (habilita el selector). */
+  readonly esApi = computed(() => ORIGEN().modo === 'api');
 
   /** Fuerza el recálculo cuando las fuentes terminan de cargar. */
   private readonly _tick = signal(0);
@@ -103,23 +120,50 @@ export class EtiquetaStore {
 
   elegirArticulo(a: Articulo | null): void {
     if(!a) return;
+    const ref = (a.ref || '').trim();
+    const code = (a.code || '').trim();
+    // sin código de barras en el ERP: se usa la referencia del artículo en Code 39
+    const sinCodigo = !code;
     this.patch({
+      fase: 'diseno',
+      step: 0,
       articulo: a,
       locked: true,
       q: '',
       resultados: [],
       buscando: false,
       errorBusqueda: null,
-      marca: a.marca || '',
-      ref: a.ref,
+      marca: '',
+      ref,
       desc: a.desc,
-      uds: a.uds || '',
-      code: a.code,
-      sym: a.sym,
+      uds: '',
+      lote: '',
+      code: sinCodigo ? ref : code,
+      sym: sinCodigo ? 'code39' : a.sym,
       extra: a.extra || '',
-      lote: a.lote || '',       // si el ERP lo trae se precarga, pero queda editable
       fitScale: 1
     });
+    if(typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  /** Elige una línea de albarán: la convierte en artículo y pasa al diseñador. */
+  elegirLinea(l: LineaAlbaran): void {
+    if(!l) return;
+    const code = (l.code || '').trim();
+    this.elegirArticulo({
+      ref: l.ref || l.articulo,
+      desc: l.desc,
+      code,
+      sym: deduceSym(code),
+      extra: l.extra || ''
+    });
+  }
+
+  /** Vuelve a la pantalla de selección sin perder el artículo elegido. */
+  volverSelector(): void {
+    this.cambiarArticulo();
+    this.patch({fase: 'selector', step: 0, route: null});
+    if(typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
   toggleLock(): void {
@@ -131,7 +175,7 @@ export class EtiquetaStore {
   }
 
   resetOrder(): void {
-    this.patch({order: ORDEN_INICIAL.slice()});
+    this.patch({order: this._s().ordenOriginal.slice()});
   }
 
   setLogo(logo: Logo | null): void {
@@ -155,22 +199,32 @@ export class EtiquetaStore {
   }
 
   girar(): void {
-    this.patch({landscape: !this._s().landscape, fitScale: 1});
+    const st = this._s();
+    this.patch({
+      ancho: st.alto,
+      alto: st.ancho,
+      orientacion: st.orientacion === 'horizontal' ? 'vertical' : 'horizontal',
+      fitScale: 1
+    });
   }
 
   otraVez(): void {
+    if(ORIGEN().modo === 'api'){ this.volverSelector(); return; }   // en api, empezar otra etiqueta = elegir artículo
     this.patch({step: 0, route: null});
     if(typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
-  elegirGrupo(id: string, sizes: string[]): void {
-    const st = this._s();
-    // al cambiar de plantilla se coge la medida mayor del grupo, que es la que más admite
-    if(!sizes.includes(st.sizeId)) this.patch({sizeId: sizes[sizes.length-1], fitScale: 1});
-  }
-
-  elegirTamanyo(id: string): void {
-    this.patch({sizeId: id, fitScale: 1});
+  elegirPlantilla(p: Plantilla): void {
+    this.patch({
+      plantillaId: p.id,
+      ancho: p.ancho,
+      alto: p.alto,
+      orientacion: p.orientacion,
+      order: p.orden.slice(),
+      ordenOriginal: p.orden.slice(),
+      visibles: {...p.visibles},
+      fitScale: 1
+    });
   }
 
   /** insertAt = hueco donde se suelta (0…n), contado sobre la lista visible. */
@@ -187,4 +241,12 @@ export class EtiquetaStore {
     this.patch({order: o});
     return true;
   }
+}
+
+/** Símbolo de barras a partir del código: por longitud; sin código → code128. */
+function deduceSym(code: string): Simbologia {
+  const d = code.replace(/\D/g, '');
+  if(!code) return 'code128';
+  if(d.length !== code.length) return 'code128';
+  return d.length === 13 ? 'ean13' : d.length === 14 ? 'itf14' : 'code128';
 }

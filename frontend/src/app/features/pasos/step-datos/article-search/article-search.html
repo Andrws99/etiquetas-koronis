@@ -1,7 +1,7 @@
 <div class="src">
   <div class="src-head">
     <span class="src-nm">Artículo</span>
-    <span class="src-pill">catálogo de ejemplo · simula el ERP</span>
+    <span class="src-pill">{{ store.esApi() ? 'API del ERP' : 'catálogo de ejemplo · simula el ERP' }}</span>
   </div>
 
   @if (store.state().articulo; as art) {
@@ -18,7 +18,7 @@
       </div>
     </div>
     @if (store.state().locked) {
-      <p class="src-note">Los campos del maestro llegan rellenos y bloqueados. El lote, el texto adicional y las copias sí son de esta impresión.</p>
+      <p class="src-note">Los campos del maestro llegan rellenos y bloqueados. El texto adicional y las copias sí son de esta impresión.</p>
     } @else {
       <p class="src-note warn">Editando sobre el artículo. El cambio vale solo para esta etiqueta, no vuelve al ERP.</p>
     }

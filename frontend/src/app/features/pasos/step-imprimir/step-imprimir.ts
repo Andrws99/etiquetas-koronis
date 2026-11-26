@@ -1,6 +1,7 @@
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { SYMS } from '../../../core/barcode/symbols';
 import { normalize } from '../../../core/barcode/encode';
+import { plantillaDe } from '../../../core/data/plantillas';
 import { tamanyoDe } from '../../../core/label/sizes';
 import { zpl } from '../../../core/label/zpl';
 import { Alert } from '../../../shared/alert/alert';
@@ -28,7 +29,8 @@ export class StepImprimir {
     return [
       ['Descripción', st.desc || '—'],
       ['Código', `${this.codigo()} · ${this.simbologia()}`],
-      ['Tamaño', `${this.medidas().w} × ${this.medidas().h} mm`],
+      ['Plantilla', plantillaDe(st.plantillaId).nombre],
+      ['Orientación', `${st.orientacion === 'horizontal' ? 'H' : 'V'} · ${this.medidas().w} × ${this.medidas().h} mm`],
       ['Lote', st.lote || '—'],
       ['Copias', st.copies]
     ];

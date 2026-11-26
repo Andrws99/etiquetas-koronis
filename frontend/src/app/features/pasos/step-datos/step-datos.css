@@ -3,3 +3,4 @@
   background:var(--accent-soft);color:var(--accent-ink);border-radius:3px;padding:1px 4px;
   border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)
 }
+.origen-nav{margin-bottom:12px}

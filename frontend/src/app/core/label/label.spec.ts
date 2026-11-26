@@ -1,22 +1,26 @@
 import type { Estado, Logo } from '../types';
+import { ORDEN_PLANTILLA, VISIBLES_PLANTILLA } from '../data/plantillas';
 import { compose } from './compose';
 import { svgLabel } from './svg';
 import { zpl } from './zpl';
 
 function estado(over: Partial<Estado> = {}): Estado {
   return {
+    fase: 'diseno',
     step: 3,
-    marca: 'newmop',
+    plantillaId: '30x30',
+    ancho: 30,
+    alto: 30,
+    orientacion: 'horizontal',
+    marca: '',
     ref: '500598',
     desc: 'PLUMERO AVESTRUZ MAXI EXTENSIBLE',
-    uds: '72',
-    lote: '1123B9110526',
+    uds: '',
+    lote: '',
     extra: '',
     code: '8436025811529',
     sym: 'ean13',
     copies: 1,
-    sizeId: '60x80',
-    landscape: false,
     fitScale: 1,
     route: null,
     q: '',
@@ -25,34 +29,43 @@ function estado(over: Partial<Estado> = {}): Estado {
     errorBusqueda: null,
     articulo: null,
     locked: true,
-    order: ['logo', 'marca', 'ref', 'desc', 'meta', 'extra', 'barcode'],
+    order: ORDEN_PLANTILLA.slice(),
+    ordenOriginal: ORDEN_PLANTILLA.slice(),
+    visibles: {...VISIBLES_PLANTILLA},
     logo: null,
     dither: true,
+    qAlbaran: '',
+    albaranes: [],
+    albaranSel: null,
+    lineas: [],
+    albaranBuscando: false,
+    lineasCargando: false,
+    errorAlbaran: null,
     ...over
   };
 }
 
 describe('compose', () => {
-  it('compone la etiqueta sin incidencias con el estado inicial', () => {
+  it('compone la etiqueta imprimible con la plantilla inicial', () => {
     const L = compose(estado(), 1);
-    expect(L.issues).toEqual([]);
+    expect(L.issues.every(i => i.lvl === 'warn')).toBe(true);
     expect(L.fits).toBe(true);
     expect(L.bc?.bits.length).toBe(95);
-    expect(L.W).toBe(60);
-    expect(L.H).toBe(80);
+    expect(L.W).toBe(30);
+    expect(L.H).toBe(30);
   });
 
   it('respeta el orden de campos del estado', () => {
     const L = compose(estado(), 1);
-    expect(L.blocks.map(b => b.t)).toEqual(['marca', 'ref', 'desc', 'meta', 'barcode']);
-    const alReves = compose(estado({order: ['barcode', 'desc', 'ref', 'marca', 'meta', 'extra', 'logo']}), 1);
-    expect(alReves.blocks.map(b => b.t)).toEqual(['barcode', 'desc', 'ref', 'marca', 'meta']);
+    expect(L.blocks.map(b => b.t)).toEqual(['ref', 'desc', 'barcode']);
+    const alReves = compose(estado({order: ['barcode', 'desc', 'ref', 'lote', 'logo']}), 1);
+    expect(alReves.blocks.map(b => b.t)).toEqual(['barcode', 'desc', 'ref']);
   });
 
-  it('gira el formato en apaisado', () => {
-    const L = compose(estado({landscape: true}), 1);
-    expect(L.W).toBe(80);
-    expect(L.H).toBe(60);
+  it('lee el ancho y el alto del estado al girar', () => {
+    const L = compose(estado({ancho: 60, alto: 80, orientacion: 'vertical'}), 1);
+    expect(L.W).toBe(60);
+    expect(L.H).toBe(80);
   });
 
   it('escala el contenido con fitScale', () => {
@@ -68,7 +81,7 @@ describe('compose', () => {
   });
 
   it('avisa cuando la etiqueta es demasiado estrecha para el código', () => {
-    const L = compose(estado({sizeId: '10x30'}), 1);
+    const L = compose(estado({ancho: 10, sym: 'ean13'}), 1);
     expect(L.issues.some(i => i.k === 'bcw')).toBe(true);
     expect(L.fits).toBe(false);
   });
@@ -91,8 +104,9 @@ describe('svgLabel', () => {
 
   it('sin canvas disponible conserva la fuente original del logo', () => {
     const logo: Logo = {src: 'logo.png', img: new Image(), mode: 'line'};
-    expect(svgLabel(compose(estado({logo}), 1), 1, true)).toContain('href="logo.png"');
-    expect(svgLabel(compose(estado({logo}), 1), 1, false)).toContain('href="logo.png"');
+    const visibles = {...VISIBLES_PLANTILLA, logo: true};
+    expect(svgLabel(compose(estado({logo, visibles}), 1), 1, true)).toContain('href="logo.png"');
+    expect(svgLabel(compose(estado({logo, visibles}), 1), 1, false)).toContain('href="logo.png"');
   });
 });
 
@@ -102,7 +116,7 @@ describe('zpl', () => {
     expect(out.startsWith('^XA')).toBe(true);
     expect(out.endsWith('^XZ')).toBe(true);
     expect(out).toContain('^PQ1');
-    expect(out).toContain('^BEN,');                 // EAN-13 nativo de la impresora
+    expect(out).toContain('^BEN,');
     expect(out).toContain('PLUMERO AVESTRUZ MAXI EXTENSIBLE');
   });
 

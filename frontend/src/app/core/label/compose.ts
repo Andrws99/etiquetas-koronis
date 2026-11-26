@@ -1,6 +1,7 @@
-import type { CampoOrden, Estado, Issue, Logo, Tamanyo } from '../types';
+import type { AlineacionCampo, CampoOrden, Estado, Issue, Logo, Tamanyo } from '../types';
 import { barcode, normalize } from '../barcode/encode';
 import { SYMS } from '../barcode/symbols';
+import { plantillaDe } from '../data/plantillas';
 import { DPMM } from './raster';
 import { tamanyoDe } from './sizes';
 
@@ -47,6 +48,7 @@ export interface Bloque {
   t: CampoOrden;
   cx: number;
   lx: number;
+  align: AlineacionCampo;
   h: number;
   txt?: string;
   lines?: string[];
@@ -93,6 +95,7 @@ export function compose(st: Estado, scale: number): Etiqueta {
   const gap = base*0.22;
   const bc = barcode(normalize(st.code, st.sym), st.sym);
   const hrH = base*0.8;
+  const alineacion = plantillaDe(st.plantillaId).alineacion;
 
   /* ---- qué campos hay contenido para pintar ---- */
   const metaTxt = [st.uds ? st.uds+' UDS' : null, st.lote ? 'LOTE '+st.lote : null]
@@ -104,16 +107,17 @@ export function compose(st: Estado, scale: number): Etiqueta {
     desc:  !!st.desc,
     meta:  !!metaTxt,
     extra: !!st.extra,
+    lote:  !!st.lote,
     barcode: !!bc
   };
-  const ids = st.order.filter(id => has[id]);
+  const ids = st.order.filter(id => has[id] && st.visibles[id]);
 
   const cw = availW;
 
   /* ---- construir los bloques en el orden elegido ---- */
   const blocks: Bloque[] = [];
   const push = (o: Partial<Bloque> & {t: CampoOrden; h: number}) =>
-    blocks.push(Object.assign({cx:W/2, lx:pad}, o) as Bloque);
+    blocks.push(Object.assign({cx:W/2, lx:pad, align: alineacion[o.t] ?? 'left'}, o) as Bloque);
 
   for(const id of ids){
     if(id === 'logo'){
@@ -141,6 +145,13 @@ export function compose(st: Estado, scale: number): Etiqueta {
     else if(id === 'extra'){
       const e = wrap(st.extra, tiny(), 400, availW, 2);
       push({t:'extra', lines:e.lines, f:tiny(), w:400, ls:0, h:e.lines.length*tiny()*1.3});
+    }
+    else if(id === 'lote'){
+      const txt = 'LOTE ' + st.lote;
+      const f = tiny();
+      push({t:'lote', txt, f, w:400, ls:.02, h:f*1.35});
+      if(textW(txt,f,400) > availW) issues.push({k:'lote', lvl:'warn',
+        msg:`El lote necesita ${textW(txt,f,400).toFixed(1)} mm y solo hay ${availW.toFixed(1)} mm de ancho útil.`});
     }
     else if(id === 'barcode') push({t:'barcode', h:0});
   }
@@ -173,7 +184,7 @@ export function compose(st: Estado, scale: number): Etiqueta {
       msg:`Las barras quedan a ${barsH.toFixed(1)} mm de alto. Con menos de 8 mm el lector falla si la pistola no va recta.`});
   }
   return {S, W, H, pad, availW, bAvailW, blocks, bc, bcBox, hrH, base, gap, cw, issues,
-          fits: !issues.some(i=>i.lvl==='bad' || i.k==='desc' || i.k==='meta')};
+          fits: !issues.some(i=>i.lvl==='bad' || i.k==='desc' || i.k==='meta' || i.k==='lote')};
 }
 
 export function autoFit(st: Estado): number | null {

@@ -1,29 +1,20 @@
 <div class="panel">
-  <div class="panel-head"><h2>Plantilla</h2><p>Tres plantillas en vez de seis medidas. La misma se recompone sola al tamaño del rollo.</p></div>
+  <div class="panel-head"><h2>Elegir plantilla</h2><p>Seis plantillas fijas, listas para usar. El giro se decide en la comprobación.</p></div>
   <div class="panel-body">
     <div class="sizes">
-      @for (g of grupos; track g.id) {
-        <button class="size" type="button" [attr.aria-pressed]="g.id === actual().id" (click)="elegirGrupo(g)">
-          <span class="shape"><i [style.width.px]="forma(g).w" [style.height.px]="forma(g).h"></i></span>
-          <span><span class="dims">{{ g.nm }}</span>
-          <span class="nm">{{ medidas(g) }}</span>
-          <span class="note">{{ g.note }}</span></span>
-        </button>
+      @for (p of plantillas; track p.id) {
+        <div class="size" [class.activa]="p.id === actual().id">
+          <span class="shape"><i [style.width.px]="forma(p).w" [style.height.px]="forma(p).h"></i></span>
+          <span class="dims">{{ p.nombre }}</span>
+          <span class="nm">{{ p.ancho }} × {{ p.alto }} mm · {{ p.orientacion === 'horizontal' ? 'H' : 'V' }}</span>
+          @if (p.id === '100x148') {
+            <span class="note">Se imprime 148 × 100 hasta girarla.</span>
+          }
+          <button class="btn btn-ghost btn-small usar" type="button"
+                  [attr.aria-pressed]="p.id === actual().id" (click)="elegirPlantilla(p)">Usar</button>
+        </div>
       }
     </div>
-
-    @if (actual().sizes.length > 1) {
-      <div class="rollo">
-        <span class="rollo-lbl">Rollo cargado en la impresora</span>
-        <div class="rollo-chips">
-          @for (id of actual().sizes; track id) {
-            <button class="chip" type="button" [attr.aria-pressed]="store.state().sizeId === id" (click)="elegirTamanyo(id)">
-              {{ id.split('x')[0] }} × {{ id.split('x')[1] }} mm
-            </button>
-          }
-        </div>
-      </div>
-    }
 
     <div class="nav">
       <button class="btn btn-ghost" (click)="store.irAPaso(0)">← Atrás</button>

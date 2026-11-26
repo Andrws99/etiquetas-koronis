@@ -26,7 +26,7 @@ export class StepComprobar {
 
   protected get medidaFinal(): string {
     const s = this.medidas();
-    return `${s.w} × ${s.h} mm${this.st().landscape ? ' (girada)' : ''}`;
+    return `${s.w} × ${s.h} mm · ${this.st().orientacion === 'horizontal' ? 'H' : 'V'}`;
   }
 
   protected setCopies(e: Event): void {

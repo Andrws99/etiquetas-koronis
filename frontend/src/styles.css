@@ -80,7 +80,7 @@ body.dragging-on{user-select:none}
 /* ---------- elementos propios de la aplicación ---------- */
 app-root, app-stepper, app-preview, app-conexion,
 app-step-datos, app-step-tamano, app-step-comprobar, app-step-imprimir,
-app-article-search, app-logo-upload, app-alert{display:block}
+app-seleccion, app-article-search, app-logo-upload, app-alert{display:block}
 
 /* ---------- layout de panel ---------- */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}

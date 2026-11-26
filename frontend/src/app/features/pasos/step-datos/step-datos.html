@@ -2,18 +2,23 @@
   <div class="panel-head"><h2>Datos de la etiqueta</h2><p>Busca el artículo o rellena los campos a mano.</p></div>
   <div class="panel-body">
 
+    @if (store.esApi() && store.state().articulo) {
+      <div class="origen-nav">
+        <button class="btn btn-ghost btn-small" type="button" (click)="store.volverSelector()">← Elegir otro artículo</button>
+      </div>
+    }
+
     <app-article-search/>
 
     <div class="grid2">
       <div class="field">
-        <label for="f-marca">Marca <span class="opt">opcional</span>
-          @if (ro()) { <span class="lock" title="Viene del ERP">ERP</span> }</label>
-        <input id="f-marca" [value]="store.state().marca" (input)="set('marca', $event)" placeholder="newmop" [readonly]="ro()">
-      </div>
-      <div class="field">
         <label for="f-ref">Referencia <span class="opt">opcional</span>
           @if (ro()) { <span class="lock" title="Viene del ERP">ERP</span> }</label>
         <input id="f-ref" class="mono" [value]="store.state().ref" (input)="set('ref', $event)" placeholder="500600" [readonly]="ro()">
+      </div>
+      <div class="field">
+        <label for="f-lote">Lote <span class="opt">opcional</span></label>
+        <input id="f-lote" class="mono" [value]="store.state().lote" (input)="set('lote', $event)" placeholder="Lote de impresión">
       </div>
       <div class="field span">
         <label for="f-desc">Descripción <span class="req">obligatorio</span>
@@ -22,19 +27,12 @@
                   placeholder="PLUMERO AVESTRUZ MAXI EXTENSIBLE" [readonly]="ro()"></textarea>
         <span class="hint">Se reparte en 3 líneas como máximo.</span>
       </div>
-      <div class="field">
-        <label for="f-uds">Unidades por caja <span class="opt">opcional</span>
-          @if (ro()) { <span class="lock" title="Viene del ERP">ERP</span> }</label>
-        <input id="f-uds" class="mono" [value]="store.state().uds" (input)="set('uds', $event)" inputmode="numeric" placeholder="72" [readonly]="ro()">
-      </div>
-      <div class="field">
-        <label for="f-lote">Lote <span class="opt">de esta impresión</span></label>
-        <input id="f-lote" class="mono" [value]="store.state().lote" (input)="set('lote', $event)" placeholder="1123B9110526">
-      </div>
-      <div class="field span">
-        <label for="f-extra">Texto adicional <span class="opt">opcional</span></label>
-        <input id="f-extra" [value]="store.state().extra" (input)="set('extra', $event)" placeholder="(INCLUYE ASA DE CUERDA)">
-      </div>
+      @if (store.state().visibles.extra) {
+        <div class="field span">
+          <label for="f-extra">Texto adicional <span class="opt">opcional</span></label>
+          <input id="f-extra" [value]="store.state().extra" (input)="set('extra', $event)" placeholder="(INCLUYE ASA DE CUERDA)">
+        </div>
+      }
       <div class="field">
         <label for="f-code">Código de barras <span class="req">obligatorio</span>
           @if (ro()) { <span class="lock" title="Viene del ERP">ERP</span> }</label>
@@ -53,11 +51,13 @@
       </div>
     </div>
 
-    <app-logo-upload/>
+    @if (store.state().visibles.logo) {
+      <app-logo-upload/>
+    }
 
     <div class="nav">
       <span class="spacer"></span>
-      <button class="btn btn-primary" [disabled]="!store.step1Valid()" (click)="store.irAPaso(1)">Elegir tamaño →</button>
+      <button class="btn btn-primary" [disabled]="!store.step1Valid()" (click)="store.irAPaso(1)">Elegir plantilla →</button>
     </div>
   </div>
 </div>
